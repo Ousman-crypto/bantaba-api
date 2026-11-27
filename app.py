@@ -53,10 +53,10 @@ def get_businesses():
     conn = get_db()
     cur  = conn.cursor()
     cur.execute("""
-        SELECT * FROM businesses
-        WHERE subscription_status IN ('trial', 'active')
-        ORDER BY id DESC
-    """)
+    SELECT * FROM businesses
+    WHERE subscription_status IN ('trial', 'active')
+    ORDER BY is_billboard DESC, id DESC
+""")
     businesses = cur.fetchall()
     cur.close()
     conn.close()
