@@ -71,21 +71,25 @@ def add_business():
     location    = request.form.get('location')
     description = request.form.get('description', '')
     whatsapp    = request.form.get('whatsapp', '')
-    role        = request.form.get('role', 'business') # Added this!
-    file        = request.files.get('file')
+    role        = request.form.get('role', 'business')
+    files       = request.files.getlist('file')
 
     if not name or not category or not location:
         return jsonify({"error": "Name, category and location required"}), 400
 
-    image_url = None
-    public_id = None
+    image_urls = []
+    public_ids = []
 
-    if file:
-        result = cloudinary.uploader.upload(
-            file, folder="bantaba", resource_type="image"
-        )
-        image_url = result.get('secure_url')
-        public_id = result.get('public_id')
+    for file in files:
+        if file:
+            result = cloudinary.uploader.upload(
+                file, folder="bantaba", resource_type="image"
+            )
+            image_urls.append(result.get('secure_url'))
+            public_ids.append(result.get('public_id'))
+
+    final_image_url = ",".join(image_urls) if image_urls else None
+    final_public_id = ",".join(public_ids) if public_ids else None
 
     conn = get_db()
     cur  = conn.cursor()
@@ -93,7 +97,7 @@ def add_business():
         """INSERT INTO businesses
            (name, category, location, description, whatsapp, image_url, public_id, role)
            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
-        (name, category, location, description, whatsapp, image_url, public_id, role)
+        (name, category, location, description, whatsapp, final_image_url, final_public_id, role)
     )
     conn.commit()
     cur.close()
