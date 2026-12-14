@@ -37,7 +37,9 @@ def init_db():
             subscription_status     TEXT DEFAULT 'trial',
             subscription_expires_at TIMESTAMP DEFAULT (NOW() + INTERVAL '30 days'),
             views                   INTEGER DEFAULT 0,
-            whatsapp_taps           INTEGER DEFAULT 0
+            whatsapp_taps           INTEGER DEFAULT 0,
+            role                    TEXT DEFAULT 'business',
+            is_billboard            BOOLEAN DEFAULT false
         )
     """)
     conn.commit()
@@ -53,10 +55,10 @@ def get_businesses():
     conn = get_db()
     cur  = conn.cursor()
     cur.execute("""
-    SELECT * FROM businesses
-    WHERE subscription_status IN ('trial', 'active')
-    ORDER BY is_billboard DESC, id DESC
-""")
+        SELECT * FROM businesses
+        WHERE subscription_status IN ('trial', 'active')
+        ORDER BY is_billboard DESC, id DESC
+    """)
     businesses = cur.fetchall()
     cur.close()
     conn.close()
@@ -69,6 +71,7 @@ def add_business():
     location    = request.form.get('location')
     description = request.form.get('description', '')
     whatsapp    = request.form.get('whatsapp', '')
+    role        = request.form.get('role', 'business') # Added this!
     file        = request.files.get('file')
 
     if not name or not category or not location:
@@ -88,9 +91,9 @@ def add_business():
     cur  = conn.cursor()
     cur.execute(
         """INSERT INTO businesses
-           (name, category, location, description, whatsapp, image_url, public_id)
-           VALUES (%s, %s, %s, %s, %s, %s, %s)""",
-        (name, category, location, description, whatsapp, image_url, public_id)
+           (name, category, location, description, whatsapp, image_url, public_id, role)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
+        (name, category, location, description, whatsapp, image_url, public_id, role)
     )
     conn.commit()
     cur.close()
