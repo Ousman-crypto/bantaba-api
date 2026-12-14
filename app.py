@@ -39,7 +39,8 @@ def init_db():
             views                   INTEGER DEFAULT 0,
             whatsapp_taps           INTEGER DEFAULT 0,
             role                    TEXT DEFAULT 'business',
-            is_billboard            BOOLEAN DEFAULT false
+            is_billboard            BOOLEAN DEFAULT false,
+            media_type              TEXT DEFAULT 'image'
         )
     """)
     conn.commit()
@@ -79,12 +80,24 @@ def add_business():
 
     image_urls = []
     public_ids = []
+    media_type = 'image'
 
     for file in files:
         if file:
-            result = cloudinary.uploader.upload(
-                file, folder="bantaba", resource_type="image"
-            )
+            filename = file.filename.lower()
+            is_video = filename.endswith(('.mp4', '.mov', '.avi', '.mkv', '.webm'))
+            resource_type = 'video' if is_video else 'image'
+            media_type = resource_type
+
+            upload_params = {
+                "folder": "bantaba",
+                "resource_type": resource_type,
+            }
+
+            if is_video:
+                upload_params["transformation"] = [{"width": 720, "crop": "limit"}]
+
+            result = cloudinary.uploader.upload(file, **upload_params)
             image_urls.append(result.get('secure_url'))
             public_ids.append(result.get('public_id'))
 
@@ -95,9 +108,9 @@ def add_business():
     cur  = conn.cursor()
     cur.execute(
         """INSERT INTO businesses
-           (name, category, location, description, whatsapp, image_url, public_id, role)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
-        (name, category, location, description, whatsapp, final_image_url, final_public_id, role)
+           (name, category, location, description, whatsapp, image_url, public_id, role, media_type)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        (name, category, location, description, whatsapp, final_image_url, final_public_id, role, media_type)
     )
     conn.commit()
     cur.close()
