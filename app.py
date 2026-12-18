@@ -40,7 +40,8 @@ def init_db():
             whatsapp_taps           INTEGER DEFAULT 0,
             role                    TEXT DEFAULT 'business',
             is_billboard            BOOLEAN DEFAULT false,
-            media_type              TEXT DEFAULT 'image'
+            media_type              TEXT DEFAULT 'image',
+            owner_email             TEXT
         )
     """)
     conn.commit()
@@ -73,6 +74,7 @@ def add_business():
     description = request.form.get('description', '')
     whatsapp    = request.form.get('whatsapp', '')
     role        = request.form.get('role', 'business')
+    owner_email = request.form.get('owner_email', '')
     files       = request.files.getlist('file')
 
     if not name or not category or not location:
@@ -93,7 +95,6 @@ def add_business():
                 "folder": "bantaba",
                 "resource_type": resource_type,
             }
-
             if is_video:
                 upload_params["transformation"] = [{"width": 720, "crop": "limit"}]
 
@@ -108,9 +109,9 @@ def add_business():
     cur  = conn.cursor()
     cur.execute(
         """INSERT INTO businesses
-           (name, category, location, description, whatsapp, image_url, public_id, role, media_type)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-        (name, category, location, description, whatsapp, final_image_url, final_public_id, role, media_type)
+           (name, category, location, description, whatsapp, image_url, public_id, role, media_type, owner_email)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        (name, category, location, description, whatsapp, final_image_url, final_public_id, role, media_type, owner_email)
     )
     conn.commit()
     cur.close()
