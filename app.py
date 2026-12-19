@@ -119,6 +119,19 @@ def add_business():
 
     return jsonify({"message": "Business added"}), 201
 
+@app.route("/upload-avatar", methods=["POST"])
+def upload_avatar():
+    file = request.files.get('file')
+    if not file:
+        return jsonify({"error": "No file provided"}), 400
+    result = cloudinary.uploader.upload(
+        file, folder="bantaba/avatars", resource_type="image"
+    )
+    return jsonify({
+        "url": result.get('secure_url'),
+        "public_id": result.get('public_id'),
+    }), 200
+
 init_db()
 
 if __name__ == "__main__":
