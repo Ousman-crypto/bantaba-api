@@ -132,6 +132,19 @@ def upload_avatar():
         "public_id": result.get('public_id'),
     }), 200
 
+@app.route("/view/<int:business_id>", methods=["POST"])
+def increment_view(business_id):
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute(
+        "UPDATE businesses SET views = COALESCE(views, 0) + 1 WHERE id = %s",
+        (business_id,)
+    )
+    conn.commit()
+    cur.close()
+    conn.close()
+    return jsonify({"message": "ok"}), 200
+
 init_db()
 
 if __name__ == "__main__":
