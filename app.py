@@ -48,6 +48,7 @@ def init_db():
         )
     """)
     cur.execute("ALTER TABLE businesses ADD COLUMN IF NOT EXISTS audio_url TEXT")
+    cur.execute("ALTER TABLE businesses ADD COLUMN IF NOT EXISTS whatsapp_taps INTEGER DEFAULT 0")
     conn.commit()
     cur.close()
     conn.close()
