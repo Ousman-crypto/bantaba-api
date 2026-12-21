@@ -47,7 +47,6 @@ def init_db():
             audio_url               TEXT
         )
     """)
-    # Ensure audio_url exists even on an already-created table
     cur.execute("ALTER TABLE businesses ADD COLUMN IF NOT EXISTS audio_url TEXT")
     conn.commit()
     cur.close()
@@ -61,13 +60,17 @@ def home():
 
 @app.route("/businesses")
 def get_businesses():
+    limit = request.args.get('limit', default=50, type=int)
+    offset = request.args.get('offset', default=0, type=int)
+
     conn = get_db()
     cur = conn.cursor()
     cur.execute("""
         SELECT * FROM businesses
         WHERE subscription_status IN ('trial', 'active')
         ORDER BY is_billboard DESC, id DESC
-    """)
+        LIMIT %s OFFSET %s
+    """, (limit, offset))
     businesses = cur.fetchall()
     cur.close()
     conn.close()
@@ -111,13 +114,12 @@ def add_business():
             image_urls.append(result.get('secure_url'))
             public_ids.append(result.get('public_id'))
 
-    # Optional audio track (for image slideshow posts)
     audio_url = None
     if audio_file and audio_file.filename:
         audio_result = cloudinary.uploader.upload(
             audio_file,
             folder="bantaba/audio",
-            resource_type="video",  # Cloudinary stores audio under "video" resource type
+            resource_type="video",
         )
         audio_url = audio_result.get('secure_url')
 
