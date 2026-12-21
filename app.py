@@ -10,15 +10,17 @@ app = Flask(__name__)
 CORS(app)
 
 cloudinary.config(
-    cloud_name = os.environ.get('CLOUDINARY_CLOUD_NAME'),
-    api_key    = os.environ.get('CLOUDINARY_API_KEY'),
-    api_secret = os.environ.get('CLOUDINARY_API_SECRET')
+    cloud_name=os.environ.get('CLOUDINARY_CLOUD_NAME'),
+    api_key=os.environ.get('CLOUDINARY_API_KEY'),
+    api_secret=os.environ.get('CLOUDINARY_API_SECRET')
 )
 
 DATABASE_URL = os.environ.get('DATABASE_URL')
 
+
 def get_db():
     return psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
+
 
 def init_db():
     conn = get_db()
@@ -41,21 +43,26 @@ def init_db():
             role                    TEXT DEFAULT 'business',
             is_billboard            BOOLEAN DEFAULT false,
             media_type              TEXT DEFAULT 'image',
-            owner_email             TEXT
+            owner_email             TEXT,
+            audio_url               TEXT
         )
     """)
+    # Ensure audio_url exists even on an already-created table
+    cur.execute("ALTER TABLE businesses ADD COLUMN IF NOT EXISTS audio_url TEXT")
     conn.commit()
     cur.close()
     conn.close()
+
 
 @app.route("/")
 def home():
     return "Bantaba API is running"
 
+
 @app.route("/businesses")
 def get_businesses():
     conn = get_db()
-    cur  = conn.cursor()
+    cur = conn.cursor()
     cur.execute("""
         SELECT * FROM businesses
         WHERE subscription_status IN ('trial', 'active')
@@ -65,6 +72,7 @@ def get_businesses():
     cur.close()
     conn.close()
     return jsonify([dict(b) for b in businesses])
+
 
 @app.route("/add-business", methods=["POST"])
 def add_business():
@@ -76,6 +84,7 @@ def add_business():
     role        = request.form.get('role', 'business')
     owner_email = request.form.get('owner_email', '')
     files       = request.files.getlist('file')
+    audio_file  = request.files.get('audio')
 
     if not name or not category or not location:
         return jsonify({"error": "Name, category and location required"}), 400
@@ -102,22 +111,35 @@ def add_business():
             image_urls.append(result.get('secure_url'))
             public_ids.append(result.get('public_id'))
 
+    # Optional audio track (for image slideshow posts)
+    audio_url = None
+    if audio_file and audio_file.filename:
+        audio_result = cloudinary.uploader.upload(
+            audio_file,
+            folder="bantaba/audio",
+            resource_type="video",  # Cloudinary stores audio under "video" resource type
+        )
+        audio_url = audio_result.get('secure_url')
+
     final_image_url = ",".join(image_urls) if image_urls else None
     final_public_id = ",".join(public_ids) if public_ids else None
 
     conn = get_db()
-    cur  = conn.cursor()
+    cur = conn.cursor()
     cur.execute(
         """INSERT INTO businesses
-           (name, category, location, description, whatsapp, image_url, public_id, role, media_type, owner_email)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-        (name, category, location, description, whatsapp, final_image_url, final_public_id, role, media_type, owner_email)
+           (name, category, location, description, whatsapp, image_url, public_id,
+            role, media_type, owner_email, audio_url)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        (name, category, location, description, whatsapp, final_image_url, final_public_id,
+         role, media_type, owner_email, audio_url)
     )
     conn.commit()
     cur.close()
     conn.close()
 
     return jsonify({"message": "Business added"}), 201
+
 
 @app.route("/upload-avatar", methods=["POST"])
 def upload_avatar():
@@ -132,6 +154,7 @@ def upload_avatar():
         "public_id": result.get('public_id'),
     }), 200
 
+
 @app.route("/view/<int:business_id>", methods=["POST"])
 def increment_view(business_id):
     conn = get_db()
@@ -144,6 +167,7 @@ def increment_view(business_id):
     cur.close()
     conn.close()
     return jsonify({"message": "ok"}), 200
+
 
 init_db()
 
