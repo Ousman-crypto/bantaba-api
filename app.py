@@ -171,6 +171,20 @@ def increment_view(business_id):
     return jsonify({"message": "ok"}), 200
 
 
+@app.route("/tap-whatsapp/<int:business_id>", methods=["POST"])
+def tap_whatsapp(business_id):
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute(
+        "UPDATE businesses SET whatsapp_taps = COALESCE(whatsapp_taps, 0) + 1 WHERE id = %s",
+        (business_id,)
+    )
+    conn.commit()
+    cur.close()
+    conn.close()
+    return jsonify({"message": "ok"}), 200
+
+
 init_db()
 
 if __name__ == "__main__":
